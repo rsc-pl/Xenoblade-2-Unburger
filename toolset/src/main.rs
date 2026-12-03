@@ -1,4 +1,5 @@
 mod backend;
+mod background;
 mod config;
 mod jobs;
 mod gui;

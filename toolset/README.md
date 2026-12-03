@@ -6,9 +6,9 @@ Cross-platform desktop interface for BDAT-to-JSON extraction and JSON-to-BDAT pa
 
 From the repository root:
 
-- Linux: `./START.sh`
+- Linux: `./START.sh` (builds the Linux executable, then also attempts Windows GNU cross-compilation automatically when the required toolchain is installed)
 - Windows: `START.cmd`
-- Linux x86-64, build both Linux and Windows executables without launching: `./START.sh --release`. Requires the Rust `x86_64-pc-windows-gnu` target and MinGW-w64 cross compiler. Outputs go under `toolset/dist/`; the platform-specific converter is supplied separately.
+- Linux x86-64, build both Linux and Windows executables without launching: `./START.sh --release`. Requires the Rust `x86_64-pc-windows-gnu` target and MinGW-w64 cross compiler. On Arch/CachyOS: `sudo pacman -S mingw-w64-gcc` and `rustup target add x86_64-pc-windows-gnu`. The normal Linux launcher skips Windows compilation with an explicit warning when those prerequisites are absent; if an available Windows toolchain fails compilation, the launcher exits with an error. For Linux-only testing, run `BDAT_SKIP_WINDOWS=1 ./START.sh`. `--release` always requires both targets. Outputs go under `toolset/dist/`; the platform-specific converter is supplied separately.
 
 Both launchers invoke Cargo with a fixed `toolset/target/` build directory and start the binary only after a successful build. Source-content fingerprints trigger a rebuild even if files were extracted with older timestamps. Rust and Cargo must already be installed. Platform-specific Rust desktop dependencies may also be required. `bdat-toolset` is supplied separately and is not downloaded automatically.
 
@@ -35,6 +35,14 @@ Filter files and records in continuously scrolling lists; only visible rows and 
 **Mass Paste** operates on the selected table. Use `[123]: New text` for a numeric ID or `["123"]: New text` for a string ID; JSON-quoted text such as `[123]: "First line\nSecond line"` supports embedded line breaks. Preview rejects unknown, duplicate or malformed IDs and shows old/new text. Stage changes edits the in-memory document; Save file commits it. No other tables or platform profiles are modified.
 
 **Mod version** opens the recognized version table in the selected profile. Existing UNBURGER version markers are checked before replacement; all expected rows must be present and agree on the current version. The preview changes only the version number, preserving surrounding text and controls. Stage and save explicitly. If a table, row or marker cannot be confirmed, edit manually. Changing both Switch editions requires opening each profile separately.
+
+## Xenoblade 2 Background Dialogue
+
+In **Translation** for Xenoblade 2, select **Background Dialogue** next to Switch 1 and Switch 2. Configure a Japanese `ja.json` file and a different English translation JSON output file in **Background settings**. The Japanese source remains read-only. This voice-cue format does not pass through `bdat-toolset`.
+
+Use **Linear** for the original cue order and **By Character** to select a speaker. Search and filter by ID, speaker, Japanese text, English text, category, translation state, and Main/Ira variant. Lists scroll continuously without pagination. The **Related cues** section shows other entries sharing the same identifier family; it does not assert that they are a confirmed scene or dialogue exchange.
+
+English work is stored separately as `{ "schema_version": 1, "translations": { "voice_..._Play": "English text" } }`. Only translated cues are saved; IDs including `_ira` and `a`/`b` suffixes remain distinct. An output file created by this feature is an editor-side overlay and is **not** a game-ready BDAT or a game installation payload. Save compares the source and destination against the files loaded into the editor; external changes prevent overwriting until reload. Switching tabs with unsaved edits is blocked.
 
 ## Verification status
 

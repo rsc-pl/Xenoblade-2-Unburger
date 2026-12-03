@@ -1,4 +1,4 @@
-use crate::{backend, config::{Game, Settings}, jobs, translation};
+use crate::{backend, background, config::{Game, Settings}, jobs, translation};
 use iced::widget::{button, checkbox, column, container, progress_bar, row, scrollable, text, text_editor, text_input};
 use iced::{Background, Border, Color, Element, Length, Subscription, Task, Theme};
 use std::path::{Path, PathBuf};
@@ -20,6 +20,34 @@ pub fn run() -> iced::Result {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Screen { Pack, Extract, Translation, Settings }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TranslationMode { Bdat, Background }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BackgroundView { Linear, ByCharacter }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BackgroundStatus { All, Pending, Translated }
+impl std::fmt::Display for BackgroundStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self { Self::All => "All records", Self::Pending => "Pending", Self::Translated => "Translated" })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BackgroundVariant { All, Main, Ira }
+impl std::fmt::Display for BackgroundVariant {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self { Self::All => "All variants", Self::Main => "Main game", Self::Ira => "Ira" })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SpeakerChoice { id: Option<String>, label: String }
+impl std::fmt::Display for SpeakerChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(&self.label) }
+}
 
 #[derive(Debug, Clone, Copy)]
 enum PathField { PackSource, PackDestination, ExtractSource, ExtractDestination }
@@ -53,6 +81,25 @@ enum Message {
     ConsoleScrolled(bool),
     ConsoleAction(text_editor::Action),
     ErrorAction(text_editor::Action),
+    TranslationMode(TranslationMode),
+    TranslationPlatform(bool),
+    BackgroundSettings,
+    BackgroundJapanese(String),
+    BackgroundEnglish(String),
+    BackgroundBrowseJapanese,
+    BackgroundBrowseEnglish,
+    BackgroundLoad,
+    BackgroundView(BackgroundView),
+    BackgroundSpeaker(SpeakerChoice),
+    BackgroundTag(String),
+    BackgroundStatus(BackgroundStatus),
+    BackgroundVariant(BackgroundVariant),
+    BackgroundQuery(String),
+    BackgroundScrolled(scrollable::Viewport),
+    BackgroundSelected(usize),
+    BackgroundEdited(text_editor::Action),
+    BackgroundSave,
+    BackgroundDiscard,
     TranslationRefresh,
     TranslationReference(String),
     TranslationBrowse,
@@ -64,7 +111,6 @@ enum Message {
     TranslationFilter(String),
     TranslationFileFilter(String),
     TranslationFileScroll(scrollable::Viewport),
-    TranslationRowScroll(scrollable::Viewport),
     TranslationWarnings(bool),
     TranslationRules,
     TranslationRuleAdd,
@@ -107,7 +153,6 @@ struct TranslationState {
     file_filter: String,
     row_filter: String,
     file_viewport: ListViewport,
-    row_viewport: ListViewport,
     warnings: bool,
     rules_open: bool,
     audits: BTreeMap<PathBuf, translation::FileAudit>,
@@ -153,6 +198,43 @@ impl TranslationState {
     }
 }
 
+struct BackgroundState {
+    doc: Option<background::Document>,
+    loading: Option<mpsc::Receiver<Result<background::Document, String>>>,
+    selected: Option<usize>,
+    editor: text_editor::Content,
+    settings_open: bool,
+    view: BackgroundView,
+    speaker: Option<String>,
+    tag: String,
+    query: String,
+    status: BackgroundStatus,
+    variant: BackgroundVariant,
+    viewport: ListViewport,
+}
+impl Default for BackgroundState {
+    fn default() -> Self {
+        Self {
+            doc: None, loading: None, selected: None,
+            editor: text_editor::Content::new(), settings_open: false,
+            view: BackgroundView::Linear, speaker: None, tag: "All tags".into(),
+            query: String::new(), status: BackgroundStatus::All,
+            variant: BackgroundVariant::All, viewport: ListViewport::default(),
+        }
+    }
+}
+impl BackgroundState {
+    fn dirty(&self) -> bool { self.doc.as_ref().is_some_and(background::Document::dirty) }
+    fn select(&mut self, index: usize) {
+        if let Some(doc) = &self.doc {
+            if let Some(cue) = doc.cues.get(index) {
+                self.editor = text_editor::Content::with_text(doc.text(&cue.id));
+                self.selected = Some(index);
+            }
+        }
+    }
+}
+
 struct App {
     settings: Settings,
     screen: Screen,
@@ -175,6 +257,8 @@ struct App {
     successful_destination: Option<PathBuf>,
     console_follow: bool,
     translation: TranslationState,
+    translation_mode: TranslationMode,
+    background: BackgroundState,
 }
 
 impl App {
@@ -202,11 +286,13 @@ impl App {
             successful_destination: None,
             console_follow: true,
             translation: TranslationState::default(),
+            translation_mode: TranslationMode::Bdat,
+            background: BackgroundState::default(),
         }
     }
 
     fn subscription(&self) -> Subscription<Message> {
-        if self.running || self.translation.scan.is_some() || self.translation.audit_rx.is_some() {
+        if self.running || self.translation.scan.is_some() || self.translation.audit_rx.is_some() || self.background.loading.is_some() {
             iced::time::every(Duration::from_millis(80)).map(|_| Message::Tick)
         } else {
             Subscription::none()
@@ -269,8 +355,40 @@ impl App {
         self.save();
     }
 
+    fn load_background(&mut self) {
+        let prefs = self.settings.background();
+        let ja = PathBuf::from(&prefs.japanese_file);
+        let en = PathBuf::from(&prefs.english_file);
+        self.background.doc = None;
+        self.background.loading = None;
+        self.background.selected = None;
+        if prefs.japanese_file.is_empty() || prefs.english_file.is_empty() {
+            self.status = "Select Japanese source and English output in Background settings".into();
+            self.background.settings_open = true;
+            return;
+        }
+        let (tx, rx) = mpsc::sync_channel(1);
+        self.background.loading = Some(rx);
+        self.status = "Loading Background Dialogue…".into();
+        std::thread::spawn(move || { let _ = tx.send(background::Document::load(&ja, &en)); });
+    }
+
+    fn translation_picker(&self) -> Element<'_, Message> {
+        let mut tabs = row![
+            locked_nav_button("Switch 1", self.translation_mode == TranslationMode::Bdat && !self.switch2,
+                Message::TranslationPlatform(false), self.running),
+            locked_nav_button("Switch 2", self.translation_mode == TranslationMode::Bdat && self.switch2,
+                Message::TranslationPlatform(true), self.running),
+        ].spacing(7);
+        if self.settings.active_game == Game::Xenoblade2 {
+            tabs = tabs.push(locked_nav_button("Background Dialogue", self.translation_mode == TranslationMode::Background,
+                Message::TranslationMode(TranslationMode::Background), self.running));
+        }
+        tabs.into()
+    }
+
     fn update(&mut self, msg: Message) -> Task<Message> {
-        if self.translation.dirty() && matches!(&msg, Message::Screen(_) | Message::Game(_) | Message::Platform(_) | Message::TranslationRefresh | Message::TranslationFile(_) | Message::TranslationReference(_) | Message::TranslationBrowse | Message::TranslationVersionOpen | Message::Start) {
+        if (self.translation.dirty() || self.background.dirty()) && matches!(&msg, Message::Screen(_) | Message::Game(_) | Message::Platform(_) | Message::TranslationPlatform(_) | Message::TranslationMode(_) | Message::BackgroundJapanese(_) | Message::BackgroundEnglish(_) | Message::BackgroundBrowseJapanese | Message::BackgroundBrowseEnglish | Message::BackgroundLoad | Message::TranslationRefresh | Message::TranslationFile(_) | Message::TranslationReference(_) | Message::TranslationBrowse | Message::TranslationVersionOpen | Message::Start) {
             self.status = "Unsaved translation changes. Save or discard them first.".into();
             return Task::none();
         }
@@ -279,22 +397,28 @@ impl App {
                 if self.screen != screen {
                     self.successful_destination = None;
                     self.screen = screen;
-                    if screen == Screen::Translation { self.refresh_translation(); }
-                    else { self.translation.clear(); }
+                    if screen == Screen::Translation {
+                        if self.translation_mode == TranslationMode::Background && self.settings.active_game == Game::Xenoblade2 { self.load_background(); }
+                        else { self.refresh_translation(); }
+                    } else { self.translation.clear(); }
                 }
             }
             Message::Game(game) if !self.running && self.settings.active_game != game => {
                 self.settings.active_game = game;
                 self.switch2 = self.settings.last_switch2();
                 self.reset_operation();
-                if self.screen == Screen::Translation { self.refresh_translation(); } else { self.translation.clear(); }
+                if game != Game::Xenoblade2 { self.translation_mode = TranslationMode::Bdat; }
+                if self.screen == Screen::Translation {
+                    if self.translation_mode == TranslationMode::Background { self.load_background(); }
+                    else { self.refresh_translation(); }
+                } else { self.translation.clear(); }
                 self.save();
             }
             Message::Platform(switch2) if !self.running && self.switch2 != switch2 => {
                 self.switch2 = switch2;
                 self.settings.set_platform(switch2);
                 self.reset_operation();
-                if self.screen == Screen::Translation { self.refresh_translation(); } else { self.translation.clear(); }
+                if self.screen == Screen::Translation && self.translation_mode == TranslationMode::Bdat { self.refresh_translation(); }
                 self.save();
             }
             Message::Scope(scope) if !self.running => self.scope = scope,
@@ -389,6 +513,25 @@ impl App {
                                 self.translation.files = files;
                             }
                             Err(e) => self.status = e,
+                        }
+                    }
+                }
+                if let Some(rx) = &self.background.loading {
+                    let result = match rx.try_recv() {
+                        Ok(result) => Some(result),
+                        Err(mpsc::TryRecvError::Disconnected) => Some(Err("Background Dialogue load interrupted".into())),
+                        Err(mpsc::TryRecvError::Empty) => None,
+                    };
+                    if let Some(result) = result {
+                        self.background.loading = None;
+                        match result {
+                            Ok(doc) => {
+                                self.status = format!("Loaded {} background cues", doc.cues.len());
+                                self.background.doc = Some(doc);
+                                self.background.settings_open = false;
+                                self.background.select(0);
+                            }
+                            Err(problem) => { self.status = problem; self.background.settings_open = true; }
                         }
                     }
                 }
@@ -497,6 +640,76 @@ impl App {
                     };
                 }
             }
+            Message::TranslationPlatform(switch2) if !self.running && self.screen == Screen::Translation => {
+                if self.translation_mode != TranslationMode::Bdat || self.switch2 != switch2 {
+                    self.translation_mode = TranslationMode::Bdat;
+                    self.switch2 = switch2;
+                    self.settings.set_platform(switch2);
+                    self.background.doc = None;
+                    self.background.loading = None;
+                    self.refresh_translation();
+                    self.save();
+                }
+            }
+            Message::TranslationMode(mode) if !self.running && self.screen == Screen::Translation && self.settings.active_game == Game::Xenoblade2 => {
+                if self.translation_mode != mode {
+                    self.translation_mode = mode;
+                    if mode == TranslationMode::Background {
+                        self.translation.clear();
+                        self.load_background();
+                    } else {
+                        self.background.loading = None;
+                        self.background.doc = None;
+                        self.refresh_translation();
+                    }
+                }
+            }
+            Message::BackgroundSettings => self.background.settings_open = !self.background.settings_open,
+            Message::BackgroundJapanese(value) => { self.settings.background_mut().japanese_file = value; self.background.doc = None; self.background.loading = None; self.save(); }
+            Message::BackgroundEnglish(value) => { self.settings.background_mut().english_file = value; self.background.doc = None; self.background.loading = None; self.save(); }
+            Message::BackgroundBrowseJapanese => {
+                if let Some(path) = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file() {
+                    self.settings.background_mut().japanese_file = path.to_string_lossy().into_owned();
+                    self.background.doc = None; self.background.loading = None;
+                    self.save();
+                }
+            }
+            Message::BackgroundBrowseEnglish => {
+                if let Some(path) = rfd::FileDialog::new().add_filter("JSON", &["json"]).save_file() {
+                    self.settings.background_mut().english_file = path.to_string_lossy().into_owned();
+                    self.background.doc = None; self.background.loading = None;
+                    self.save();
+                }
+            }
+            Message::BackgroundLoad => self.load_background(),
+            Message::BackgroundView(value) => { self.background.view = value; self.background.viewport.offset = 0.0; return reset_list_scroll("background-records"); }
+            Message::BackgroundSpeaker(value) => { self.background.speaker = value.id; self.background.viewport.offset = 0.0; return reset_list_scroll("background-records"); }
+            Message::BackgroundTag(value) => { self.background.tag = value; self.background.viewport.offset = 0.0; return reset_list_scroll("background-records"); }
+            Message::BackgroundStatus(value) => { self.background.status = value; self.background.viewport.offset = 0.0; return reset_list_scroll("background-records"); }
+            Message::BackgroundVariant(value) => { self.background.variant = value; self.background.viewport.offset = 0.0; return reset_list_scroll("background-records"); }
+            Message::BackgroundQuery(value) => { self.background.query = value; self.background.viewport.offset = 0.0; return reset_list_scroll("background-records"); }
+            Message::BackgroundScrolled(view) => self.background.viewport.update(view),
+            Message::BackgroundSelected(index) => self.background.select(index),
+            Message::BackgroundEdited(action) => {
+                let editing = matches!(&action, text_editor::Action::Edit(_));
+                self.background.editor.perform(action);
+                if editing {
+                    if let Some(doc) = &mut self.background.doc {
+                        let id = self.background.selected.and_then(|i| doc.cues.get(i)).map(|cue| cue.id.clone());
+                        if let Some(id) = id { doc.stage(&id, self.background.editor.text()); }
+                    }
+                }
+            }
+            Message::BackgroundSave => {
+                if let Some(doc) = &mut self.background.doc {
+                    self.status = match doc.save() { Ok(n) => format!("Saved {n} background dialogue edits"), Err(e) => e };
+                }
+            }
+            Message::BackgroundDiscard => {
+                if let Some(doc) = &mut self.background.doc { doc.discard(); }
+                if let Some(index) = self.background.selected { self.background.select(index); }
+                self.status = "Discarded unsaved background changes".into();
+            }
             Message::TranslationRefresh => self.refresh_translation(),
             Message::TranslationReference(value) => {
                 self.translation.invalidate_audit();
@@ -530,7 +743,6 @@ impl App {
                         self.translation.audits.insert(relative.clone(), audit);
                         self.translation.doc = Some(doc);
                         self.translation.selected = None;
-                        self.translation.row_viewport.offset = 0.0;
                         self.translation.row_filter.clear();
                         self.translation.warnings = false;
                         self.translation.select(0);
@@ -539,7 +751,7 @@ impl App {
                 }
                 return reset_list_scroll("translation-records");
             }
-            Message::TranslationRow(index) => self.translation.select(index),
+            Message::TranslationRow(index) => { self.translation.select(index); return reset_list_scroll("translation-details"); },
             Message::TranslationEdit(action) => {
                 let editing = matches!(&action, text_editor::Action::Edit(_));
                 self.translation.editor.perform(action);
@@ -567,14 +779,12 @@ impl App {
                 self.status = "Unsaved edits discarded".into();
             }
             Message::TranslationFileFilter(value) => { self.translation.file_filter = value; self.translation.file_viewport.offset = 0.0; return reset_list_scroll("translation-files"); }
-            Message::TranslationFilter(value) => { self.translation.row_filter = value; self.translation.row_viewport.offset = 0.0; return reset_list_scroll("translation-records"); }
+            Message::TranslationFilter(value) => { self.translation.row_filter = value; return reset_list_scroll("translation-records"); }
             Message::TranslationFileScroll(view) => self.translation.file_viewport.update(view),
-            Message::TranslationRowScroll(view) => self.translation.row_viewport.update(view),
-            Message::TranslationWarnings(value) => { self.translation.warnings = value; self.translation.row_viewport.offset = 0.0; return reset_list_scroll("translation-records"); }
+            Message::TranslationWarnings(value) => { self.translation.warnings = value; return reset_list_scroll("translation-records"); }
             Message::TranslationRules => {
                 self.translation.rules_open = !self.translation.rules_open;
                 self.translation.file_viewport = ListViewport::default();
-                self.translation.row_viewport = ListViewport::default();
             }
             Message::TranslationRuleAdd => {
                 self.translation.invalidate_audit();
@@ -639,7 +849,6 @@ impl App {
             Message::TranslationPaste => {
                 if self.translation.paste_open { self.translation.close_paste(); }
                 else if self.translation.doc.is_some() { self.translation.paste_open = true; }
-                self.translation.row_viewport.offset = 0.0;
                 return reset_list_scroll("translation-records");
             }
             Message::TranslationPasteEdit(action) => { self.translation.paste_content.perform(action); self.translation.paste_preview = None; }
@@ -660,7 +869,6 @@ impl App {
                 }
                 self.translation.close_paste();
                 if let Some(i) = self.translation.selected { self.translation.select(i); }
-                self.translation.row_viewport.offset = 0.0;
                 return reset_list_scroll("translation-records");
             }
             Message::TranslationVersion(value) => { self.translation.version = value; self.translation.paste_preview = None; }
@@ -673,7 +881,7 @@ impl App {
                 self.translation.paste_preview = None;
                 if let Some(doc) = &self.translation.doc {
                     match translation::preview_version(doc, self.settings.active_game, &self.translation.version) {
-                        Ok(changes) => { self.translation.paste_open = true; self.translation.row_viewport.offset = 0.0; self.translation.paste_preview = Some(changes); self.status = "Version preview; nothing written".into(); }
+                        Ok(changes) => { self.translation.paste_open = true; self.translation.paste_preview = Some(changes); self.status = "Version preview; nothing written".into(); }
                         Err(e) => self.status = e,
                     }
                 }
@@ -769,7 +977,9 @@ impl App {
         let content = if self.screen == Screen::Settings {
             self.settings_view()
         } else if self.screen == Screen::Translation {
-            self.translation_view()
+            if self.settings.active_game == Game::Xenoblade2 && self.translation_mode == TranslationMode::Background {
+                self.background_view()
+            } else { self.translation_view() }
         } else {
             self.operation_view()
         };
@@ -976,7 +1186,6 @@ impl App {
 
     fn translation_view(&self) -> Element<'_, Message> {
         const FILE_ROW: f32 = 30.0;
-        const RECORD_ROW: f32 = 34.0;
         let state = &self.translation;
         let prefs = self.settings.translation(self.switch2);
         let rules = prefs.rules(self.settings.active_game);
@@ -984,7 +1193,7 @@ impl App {
         let audit_warnings: usize = state.audits.values().map(|a| a.warnings).sum();
         let audit_ignored: usize = state.audits.values().map(|a| a.ignored).sum();
         let audit_errors = state.audits.values().filter(|a| a.error.is_some()).count();
-        let header = container(row![self.platform_picker(),
+        let header = container(row![self.translation_picker(),
                 container(text("")).width(Length::Fill),
                 button("Refresh").on_press(Message::TranslationRefresh).style(quiet_button_style),
                 button(if state.audit_rx.is_some() { "Stop validation" } else { "Validate project" })
@@ -1068,9 +1277,10 @@ impl App {
                 }
                 Some(index)
             }).collect();
-            let window = state.row_viewport.window(filtered.len(), RECORD_ROW);
-            let mut list = column![virtual_space(window.start, RECORD_ROW)].spacing(0);
-            for &index in &filtered[window.clone()] {
+            // Rows must grow with wrapped JP/EN text. A fixed-height virtual list would
+            // compute incorrect offsets and clip longer translations.
+            let mut list = column![].spacing(0);
+            for &index in &filtered {
                 let record = &doc.records[index];
                 let v = translation::validate(&record.edited, rule);
                 let ignored = translation::ignored(&prefs.exceptions, root, &doc.relative, record, rule);
@@ -1079,14 +1289,21 @@ impl App {
                 let chosen = state.selected == Some(index);
                 let mut cells = row![
                     text(marker).size(11).color(color).width(53),
-                    text(record.key.clone()).size(12).width(50).wrapping(iced::widget::text::Wrapping::None),
-                    text(record.label.clone()).size(11).color(MUTED).width(120).wrapping(iced::widget::text::Wrapping::None),
+                    text(record.key.clone()).size(12).width(50).wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                    text(record.label.clone()).size(11).color(MUTED).width(120).wrapping(iced::widget::text::Wrapping::WordOrGlyph),
                 ].spacing(6).align_y(iced::Alignment::Center);
-                if has_reference { cells = cells.push(text(one_line(jp)).size(12).width(Length::FillPortion(1)).wrapping(iced::widget::text::Wrapping::None)); }
-                cells = cells.push(text(one_line(&record.edited)).size(13).color(if chosen { ACCENT } else { TEXT }).width(Length::FillPortion(2)).wrapping(iced::widget::text::Wrapping::None));
-                list = list.push(button(cells).padding([4, 6]).style(move |theme, status| nav_style(theme, status, chosen)).height(RECORD_ROW).width(Length::Fill).on_press(Message::TranslationRow(index)));
+                if has_reference {
+                    cells = cells.push(text(jp).size(12).width(Length::FillPortion(1))
+                        .wrapping(iced::widget::text::Wrapping::WordOrGlyph));
+                }
+                cells = cells.push(text(record.edited.as_str()).size(13)
+                    .color(if chosen { ACCENT } else { TEXT })
+                    .width(Length::FillPortion(2))
+                    .wrapping(iced::widget::text::Wrapping::WordOrGlyph));
+                list = list.push(button(cells).padding([8, 6])
+                    .style(move |theme, status| nav_style(theme, status, chosen))
+                    .width(Length::Fill).on_press(Message::TranslationRow(index)));
             }
-            list = list.push(virtual_space(filtered.len() - window.end, RECORD_ROW));
             let mut headings = row![text("STATUS").size(10).color(MUTED).width(53), text("ID").size(10).color(MUTED).width(50), text("LABEL").size(10).color(MUTED).width(120)].spacing(6);
             if has_reference { headings = headings.push(text("JAPANESE").size(10).color(MUTED).width(Length::FillPortion(1))); }
             headings = headings.push(text("TRANSLATION").size(10).color(MUTED).width(Length::FillPortion(2)));
@@ -1095,7 +1312,9 @@ impl App {
                 row![text_input("Filter ID, label, JP or translation…", &state.row_filter).on_input(Message::TranslationFilter).padding(8), checkbox(state.warnings).label("Warnings only").on_toggle(Message::TranslationWarnings)].spacing(9).align_y(iced::Alignment::Center),
                 row![text(format!("{} / {} records", filtered.len(), doc.records.len())).size(11).color(MUTED), container(text("")).width(Length::Fill), text(&doc.reference_status).size(11).color(MUTED)].spacing(8),
                 container(headings).padding([0, 6]).width(Length::Fill),
-                scrollable(list).id("translation-records").on_scroll(Message::TranslationRowScroll).direction(scrollable::Direction::Vertical(slim_scrollbar())).height(Length::FillPortion(3)),
+                scrollable(list).id("translation-records")
+                    .direction(scrollable::Direction::Vertical(slim_scrollbar()))
+                    .height(Length::FillPortion(3)),
             ].spacing(7);
             if translation::version_path(self.settings.active_game, &doc.relative) {
                 let current = translation::current_version(doc, self.settings.active_game);
@@ -1110,25 +1329,195 @@ impl App {
                     counts = counts.push(text(format!("L{}: {}{}", i + 1, n, limit.map(|m| format!("/{m}")).unwrap_or_default())).size(11).color(if limit.is_some_and(|m| *n > m) { DANGER } else { GOOD }));
                 }
                 let original = record.original.as_deref().unwrap_or("No matching Japanese record");
-                let jp_panel = column![text("JAPANESE · read-only").size(11).color(MUTED), container(scrollable(container(highlighted_text(original)).width(Length::Fill)).direction(scrollable::Direction::Vertical(slim_scrollbar())).height(Length::Fill)).padding(9).width(Length::Fill).height(Length::Fill).style(inset_style)].spacing(4).width(Length::FillPortion(1)).height(Length::Fill);
-                let mut en_panel = column![text("TRANSLATION").size(11).color(ACCENT), text_editor(&state.editor).on_action(Message::TranslationEdit).size(15).padding(10).height(Length::Fill)].spacing(4).width(Length::FillPortion(1)).height(Length::Fill);
-                if state.tag_preview { en_panel = en_panel.push(container(scrollable(container(highlighted_text(&record.edited)).width(Length::Fill)).height(Length::Fill)).height(Length::Fixed(56.0)).width(Length::Fill).padding(5).style(inset_style)); }
-                let mut text_panels = row![].spacing(10).height(Length::Fill);
+                // Keep editor content at a usable height; when the available window
+                // height shrinks, the details pane scrolls instead of clipping it.
+                let jp_panel = column![
+                    text("JAPANESE · read-only").size(11).color(MUTED),
+                    container(
+                        scrollable(container(highlighted_text(original)).width(Length::Fill))
+                            .direction(scrollable::Direction::Vertical(slim_scrollbar()))
+                            .height(Length::Fill)
+                    ).padding(9).width(Length::Fill).height(Length::Fill).style(inset_style),
+                ].spacing(4).width(Length::FillPortion(1)).height(Length::Fill);
+                let en_panel = column![
+                    text("TRANSLATION").size(11).color(ACCENT),
+                    text_editor(&state.editor).on_action(Message::TranslationEdit)
+                        .size(15).padding(10).height(Length::Fill),
+                ].spacing(4).width(Length::FillPortion(1)).height(Length::Fill);
+                let mut text_panels = row![].spacing(10).height(Length::Fixed(184.0));
                 if has_reference { text_panels = text_panels.push(jp_panel); }
                 text_panels = text_panels.push(en_panel);
-                let details = column![
-                    row![text(format!("ID {} · {}", record.key, record.label)).size(12).color(ACCENT).width(Length::Fill), checkbox(state.tag_preview).label("Tag preview").on_toggle(Message::TranslationTagPreview)].spacing(8).align_y(iced::Alignment::Center),
+                let mut details = column![
+                    row![text(format!("ID {} · {}", record.key, record.label)).size(12).color(ACCENT).width(Length::Fill),
+                         checkbox(state.tag_preview).label("Tag preview").on_toggle(Message::TranslationTagPreview)]
+                        .spacing(8).align_y(iced::Alignment::Center),
                     text_panels,
-                    scrollable(counts).direction(scrollable::Direction::Horizontal(slim_scrollbar())).width(Length::Fill),
-                    row![text(if ignored { "Warning ignored" } else if v.too_long { "Line exceeds character limit" } else if v.too_many { "Too many lines" } else if rule.is_none_or(|r| r.max_chars.is_none() && r.max_lines.is_none()) { "No validation limits" } else { "No length warning" }).size(12).color(if ignored { MUTED } else if v.too_long { DANGER } else if v.too_many { WARNING } else { MUTED }), container(text("")).width(Length::Fill), button(if ignored { "Restore warning" } else { "Ignore warning" }).on_press_maybe((ignored || ((v.too_many || v.too_long) && record.saved == record.edited)).then_some(Message::TranslationException)).style(quiet_button_style)].spacing(8).align_y(iced::Alignment::Center),
-                ].spacing(5).height(Length::Fill);
-                panel = panel.push(container(details).padding(8).height(Length::FillPortion(4)).width(Length::Fill).style(inset_style));
+                ].spacing(9).width(Length::Fill);
+                if state.tag_preview {
+                    details = details.push(container(
+                        scrollable(container(highlighted_text(&record.edited)).width(Length::Fill))
+                            .direction(scrollable::Direction::Vertical(slim_scrollbar()))
+                            .height(Length::Fill)
+                    ).padding(7).height(Length::Fixed(86.0)).width(Length::Fill).style(inset_style));
+                }
+                details = details.push(
+                    scrollable(counts).direction(scrollable::Direction::Horizontal(slim_scrollbar()))
+                        .width(Length::Fill).height(Length::Fixed(28.0))
+                ).push(
+                    row![
+                        text(if ignored { "Warning ignored" } else if v.too_long { "Line exceeds character limit" }
+                            else if v.too_many { "Too many lines" }
+                            else if rule.is_none_or(|r| r.max_chars.is_none() && r.max_lines.is_none()) { "No validation limits" }
+                            else { "No length warning" })
+                            .size(12).color(if ignored { MUTED } else if v.too_long { DANGER } else if v.too_many { WARNING } else { MUTED }),
+                        container(text("")).width(Length::Fill),
+                        button(if ignored { "Restore warning" } else { "Ignore warning" })
+                            .on_press_maybe((ignored || ((v.too_many || v.too_long) && record.saved == record.edited))
+                                .then_some(Message::TranslationException))
+                            .style(quiet_button_style),
+                    ].spacing(8).align_y(iced::Alignment::Center)
+                );
+                panel = panel.push(container(
+                    scrollable(details).id("translation-details")
+                        .direction(scrollable::Direction::Vertical(slim_scrollbar()))
+                        .height(Length::Fill)
+                ).padding(8).height(Length::FillPortion(4)).width(Length::Fill).style(inset_style));
             }
             panel.push(row![button("Save file").on_press_maybe(doc.dirty().then_some(Message::TranslationSave)), button("Discard unsaved edits").on_press_maybe(doc.dirty().then_some(Message::TranslationDiscard)), text(if doc.dirty() { "Unsaved changes" } else { "Saved" }).size(12).color(if doc.dirty() { ACCENT } else { MUTED })].spacing(10)).height(Length::Fill).into()
         } else {
             column![text("Select a JSON table to edit").size(20).color(TEXT), text("Only rows with explicit text fields and unique IDs are editable. Reference files are read-only.").size(12).color(MUTED)].spacing(8).into()
         };
         column![header, row![files, container(editor).width(Length::FillPortion(5)).height(Length::Fill).padding(12).style(panel_style)].spacing(10).height(Length::Fill)].height(Length::Fill).spacing(10).into()
+    }
+
+    fn background_view(&self) -> Element<'_, Message> {
+        const ROW_HEIGHT: f32 = 61.0;
+        let state = &self.background;
+        let paths = self.settings.background();
+        let header = container(row![
+            self.translation_picker(), container(text("")).width(Length::Fill),
+            button("Reload").on_press_maybe((!state.dirty() && state.loading.is_none()).then_some(Message::BackgroundLoad)).style(quiet_button_style),
+            button(if state.settings_open { "Close settings" } else { "⚙ Background settings" })
+                .on_press(Message::BackgroundSettings).style(quiet_button_style),
+        ].spacing(8).align_y(iced::Alignment::Center)).padding(6).width(Length::Fill).style(panel_style);
+        if state.settings_open {
+            let settings = column![
+                text("Background Dialogue · Xenoblade 2").size(21).color(TEXT),
+                text("Japanese source (read-only)").size(12).color(ACCENT),
+                row![text_input("Absolute path to ja.json", &paths.japanese_file).on_input(Message::BackgroundJapanese).padding(10),
+                    button("Browse…").on_press(Message::BackgroundBrowseJapanese)].spacing(8),
+                text("English translation (separate JSON file)").size(12).color(ACCENT),
+                row![text_input("Absolute path to English overlay JSON", &paths.english_file).on_input(Message::BackgroundEnglish).padding(10),
+                    button("Browse…").on_press(Message::BackgroundBrowseEnglish)].spacing(8),
+                text("The Japanese file is never edited. English text is saved by full voice ID in a separate overlay. No BDAT packing is performed in this view.").size(12).color(MUTED),
+                button("Load dialogue").on_press_maybe(state.loading.is_none().then_some(Message::BackgroundLoad)).style(accent_button_style),
+            ].spacing(11);
+            return column![header, container(settings).padding(20).width(Length::Fill).style(panel_style)]
+                .spacing(11).height(Length::Fill).into();
+        }
+        let Some(doc) = &state.doc else {
+            return column![header,
+                container(column![
+                    text("Background Dialogue").size(22).color(TEXT),
+                    text(if state.loading.is_some() { "Loading Japanese cues and translations…" } else { "Choose the Japanese reference and English output to begin." }).size(14).color(MUTED),
+                    button("Configure files").on_press(Message::BackgroundSettings).style(accent_button_style),
+                ].spacing(16)).padding(24).width(Length::Fill).style(panel_style)
+            ].spacing(12).height(Length::Fill).into();
+        };
+        let query = state.query.to_lowercase();
+        let mut filtered: Vec<usize> = doc.cues.iter().enumerate().filter_map(|(index, cue)| {
+            if state.view == BackgroundView::ByCharacter && state.speaker.as_ref().is_some_and(|id| id != &cue.speaker_id) { return None; }
+            if state.tag != "All tags" && state.tag != cue.tag { return None; }
+            if state.variant == BackgroundVariant::Main && cue.ira { return None; }
+            if state.variant == BackgroundVariant::Ira && !cue.ira { return None; }
+            let english = doc.text(&cue.id);
+            if state.status == BackgroundStatus::Pending && !english.is_empty() { return None; }
+            if state.status == BackgroundStatus::Translated && english.is_empty() { return None; }
+            if !query.is_empty() && !cue.id.to_lowercase().contains(&query) &&
+               !cue.speaker_name.to_lowercase().contains(&query) &&
+               !cue.japanese.to_lowercase().contains(&query) &&
+               !english.to_lowercase().contains(&query) { return None; }
+            Some(index)
+        }).collect();
+        if state.view == BackgroundView::ByCharacter {
+            filtered.sort_by_key(|i| doc.cues[*i].speaker_id.parse::<u32>().unwrap_or(u32::MAX));
+        }
+        let active = state.viewport.window(filtered.len(), ROW_HEIGHT);
+        let mut records = column![virtual_space(active.start, ROW_HEIGHT)].spacing(0);
+        for &index in &filtered[active.clone()] {
+            let cue = &doc.cues[index];
+            let english = doc.text(&cue.id);
+            let chosen = state.selected == Some(index);
+            let inner = row![
+                text(if english.is_empty() { "○" } else { "●" }).size(13).color(if english.is_empty() { MUTED } else { GOOD }),
+                column![
+                    row![text(&cue.speaker_name).size(12).color(ACCENT),
+                        text(&cue.id).size(10).color(MUTED)].spacing(9),
+                    text(one_line(&cue.japanese)).size(12).color(TEXT).wrapping(iced::widget::text::Wrapping::None),
+                    text(if english.is_empty() { "— pending".into() } else { one_line(english) }).size(11)
+                        .color(if english.is_empty() { MUTED } else { GOOD }).wrapping(iced::widget::text::Wrapping::None),
+                ].spacing(2).width(Length::Fill),
+            ].spacing(8).align_y(iced::Alignment::Center);
+            records = records.push(button(inner).width(Length::Fill).height(ROW_HEIGHT).padding([4, 7])
+                .style(move |theme, status| nav_style(theme, status, chosen)).on_press(Message::BackgroundSelected(index)));
+        }
+        records = records.push(virtual_space(filtered.len() - active.end, ROW_HEIGHT));
+        let speakers: Vec<SpeakerChoice> = std::iter::once(SpeakerChoice { id: None, label: "All speakers".into() })
+            .chain(doc.speakers.iter().map(|(id, name)| SpeakerChoice { id: Some(id.clone()), label: format!("{name} · {id}") })).collect();
+        let current_speaker = speakers.iter().find(|choice| choice.id == state.speaker).cloned();
+        let speaker_picker: Element<'_, Message> = if state.view == BackgroundView::ByCharacter {
+            iced::widget::pick_list(speakers, current_speaker, Message::BackgroundSpeaker)
+                .width(Length::Fill).into()
+        } else {
+            text("All characters · source order").size(11).color(MUTED).into()
+        };
+        let mut tags = vec!["All tags".to_owned()];
+        for cue in &doc.cues { if !tags.contains(&cue.tag) { tags.push(cue.tag.clone()); } }
+        let left = container(column![
+            row![text(format!("CUES · {} / {}", filtered.len(), doc.cues.len())).size(12).color(ACCENT),
+                container(text("")).width(Length::Fill), text(format!("{} translated", doc.translated())).size(11).color(GOOD)],
+            row![nav_button("Linear", state.view == BackgroundView::Linear, Message::BackgroundView(BackgroundView::Linear)),
+                 nav_button("By Character", state.view == BackgroundView::ByCharacter, Message::BackgroundView(BackgroundView::ByCharacter))].spacing(6),
+            text_input("Search ID, Japanese, English, speaker…", &state.query).on_input(Message::BackgroundQuery).padding(9),
+            row![iced::widget::pick_list([BackgroundStatus::All, BackgroundStatus::Pending, BackgroundStatus::Translated], Some(state.status), Message::BackgroundStatus).width(Length::FillPortion(1)),
+                 iced::widget::pick_list([BackgroundVariant::All, BackgroundVariant::Main, BackgroundVariant::Ira], Some(state.variant), Message::BackgroundVariant).width(Length::FillPortion(1))].spacing(5),
+            iced::widget::pick_list(tags, Some(state.tag.clone()), Message::BackgroundTag).width(Length::Fill),
+            speaker_picker,
+            text("Source order is preserved in Linear view; identifier families are hints, not confirmed scenes.").size(11).color(MUTED),
+            scrollable(records).id("background-records").on_scroll(Message::BackgroundScrolled)
+                .direction(scrollable::Direction::Vertical(slim_scrollbar())).height(Length::Fill),
+        ].spacing(7).height(Length::Fill)).padding(11).width(Length::FillPortion(3)).height(Length::Fill).style(panel_style);
+        let right: Element<'_, Message> = if let Some(index) = state.selected {
+            if let Some(cue) = doc.cues.get(index) {
+                let related = doc.related(index);
+                let mut related_list = column![].spacing(3);
+                if related.is_empty() { related_list = related_list.push(text("No adjacent IDs in this identifier family").size(12).color(MUTED)); }
+                for &neighbor in &related {
+                    let other = &doc.cues[neighbor];
+                    let info = format!("{} · {} · {}", other.id, other.speaker_name, one_line(&other.japanese));
+                    related_list = related_list.push(button(text(info).size(12).wrapping(iced::widget::text::Wrapping::None))
+                        .on_press(Message::BackgroundSelected(neighbor)).width(Length::Fill).style(quiet_button_style));
+                }
+                container(column![
+                    row![text(&cue.id).size(13).color(ACCENT).width(Length::Fill),
+                        text(format!("{} · {} · {} s", cue.speaker_name, cue.tag, cue.duration.map(|n| format!("{n:.2}")).unwrap_or("—".into()))).size(11).color(MUTED)],
+                    text("JAPANESE · read-only").size(11).color(MUTED),
+                    container(scrollable(highlighted_text(&cue.japanese)).height(Length::Fill))
+                        .padding(12).height(Length::FillPortion(1)).width(Length::Fill).style(inset_style),
+                    text("ENGLISH TRANSLATION").size(11).color(ACCENT),
+                    text_editor(&state.editor).on_action(Message::BackgroundEdited).size(15).padding(10)
+                        .height(Length::FillPortion(2)),
+                    text(format!("{} characters · {} lines", doc.text(&cue.id).chars().count(), doc.text(&cue.id).lines().count().max(1))).size(11).color(MUTED),
+                    text(format!("RELATED CUES · {} · identifier family {}", related.len(), cue.family)).size(11).color(ACCENT),
+                    scrollable(related_list).direction(scrollable::Direction::Vertical(slim_scrollbar()))
+                        .height(Length::FillPortion(1)),
+                    row![button("Save translations").on_press_maybe(doc.dirty().then_some(Message::BackgroundSave)).style(accent_button_style),
+                         button("Discard changes").on_press_maybe(doc.dirty().then_some(Message::BackgroundDiscard)).style(quiet_button_style),
+                         text(if doc.dirty() { "Unsaved changes" } else { "Saved" }).size(12).color(if doc.dirty() { WARNING } else { GOOD })].spacing(8),
+                ].spacing(8).height(Length::Fill)).padding(12).width(Length::FillPortion(4)).height(Length::Fill).style(panel_style).into()
+            } else { container(text("Select a cue")).width(Length::FillPortion(4)).into() }
+        } else { container(text("Select a cue")).width(Length::FillPortion(4)).into() };
+        column![header, row![left, right].spacing(10).height(Length::Fill)].spacing(10).height(Length::Fill).into()
     }
 
     fn operation_view(&self) -> Element<'_, Message> {

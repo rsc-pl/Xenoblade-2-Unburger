@@ -37,12 +37,20 @@ impl Game {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct BackgroundPaths {
+    pub japanese_file: String,
+    pub english_file: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Profile {
     pub last_switch2: bool,
     pub switch1: Paths,
     pub switch2: Paths,
     pub translation_sw1: crate::translation::Preferences,
     pub translation_sw2: crate::translation::Preferences,
+    pub background: BackgroundPaths,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -154,6 +162,10 @@ impl Settings {
         if switch2 { &mut p.translation_sw2 } else { &mut p.translation_sw1 }
     }
 
+    pub fn background(&self) -> &BackgroundPaths { &self.profiles.xenoblade2.background }
+
+    pub fn background_mut(&mut self) -> &mut BackgroundPaths { &mut self.profiles.xenoblade2.background }
+
     pub fn pending_legacy(&self) -> Option<(bool, &Paths)> {
         for (platform, paths) in [(false, &self.legacy_switch1), (true, &self.legacy_switch2)] {
             if let Some(paths) = paths.as_ref().filter(|p| *p != &Paths::default()) {
@@ -239,6 +251,20 @@ mod tests {
             extract_source: format!("{tag}/extract/input"),
             extract_destination: format!("{tag}/extract/output"),
         }
+    }
+
+    #[test]
+    fn background_paths_are_independent_of_platform_and_existing_profiles() {
+        let mut settings = Settings::default();
+        settings.background_mut().japanese_file = "source.json".into();
+        settings.background_mut().english_file = "output.json".into();
+        settings.active_game = Game::Xenoblade3;
+        settings.set_platform(true);
+        let encoded = toml::to_string_pretty(&settings).unwrap();
+        let decoded: Settings = toml::from_str(&encoded).unwrap();
+        assert_eq!(decoded.background().japanese_file, "source.json");
+        assert_eq!(decoded.background().english_file, "output.json");
+        assert_eq!(decoded.current(true), &Paths::default());
     }
 
     #[test]
