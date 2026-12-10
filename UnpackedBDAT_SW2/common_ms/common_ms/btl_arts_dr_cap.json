@@ -23,7 +23,7 @@
     {
       "$id": 3,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 4,
@@ -88,7 +88,7 @@
     {
       "$id": 16,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 17,
@@ -168,7 +168,7 @@
     {
       "$id": 32,
       "style": 16,
-      "name": "Aggro down"
+      "name": "Hate down"
     },
     {
       "$id": 33,
@@ -203,7 +203,7 @@
     {
       "$id": 39,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 40,
@@ -223,12 +223,12 @@
     {
       "$id": 43,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 44,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 45,
@@ -333,7 +333,7 @@
     {
       "$id": 65,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 66,
@@ -363,7 +363,7 @@
     {
       "$id": 71,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 72,
@@ -388,12 +388,12 @@
     {
       "$id": 76,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 77,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 78,
@@ -448,7 +448,7 @@
     {
       "$id": 88,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 89,
@@ -458,7 +458,7 @@
     {
       "$id": 90,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 91,
@@ -548,7 +548,7 @@
     {
       "$id": 108,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 109,
@@ -593,7 +593,7 @@
     {
       "$id": 117,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 118,
@@ -623,7 +623,7 @@
     {
       "$id": 123,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 124,
@@ -648,12 +648,12 @@
     {
       "$id": 128,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 129,
       "style": 16,
-      "name": "Aggro up"
+      "name": "Hate up"
     },
     {
       "$id": 130,
@@ -773,7 +773,7 @@
     {
       "$id": 153,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 154,
@@ -803,7 +803,7 @@
     {
       "$id": 159,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 160,
@@ -828,12 +828,12 @@
     {
       "$id": 164,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 165,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 166,
@@ -873,7 +873,7 @@
     {
       "$id": 173,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 174,
@@ -933,7 +933,7 @@
     {
       "$id": 185,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 186,
@@ -973,7 +973,7 @@
     {
       "$id": 193,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 194,
@@ -983,7 +983,7 @@
     {
       "$id": 195,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 196,
@@ -1033,12 +1033,12 @@
     {
       "$id": 205,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 206,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 207,
@@ -1053,12 +1053,12 @@
     {
       "$id": 209,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 210,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 211,
@@ -1083,7 +1083,7 @@
     {
       "$id": 215,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 216,
@@ -1113,7 +1113,7 @@
     {
       "$id": 221,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 222,
@@ -1173,7 +1173,7 @@
     {
       "$id": 233,
       "style": 16,
-      "name": "Knockback / Aggro up"
+      "name": "Knockback / Hate up"
     },
     {
       "$id": 234,
@@ -1183,7 +1183,7 @@
     {
       "$id": 235,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 236,
@@ -1193,7 +1193,7 @@
     {
       "$id": 237,
       "style": 16,
-      "name": "Knockback / Aggro up"
+      "name": "Knockback / Hate up"
     },
     {
       "$id": 238,
@@ -1203,7 +1203,7 @@
     {
       "$id": 239,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 240,
@@ -1223,7 +1223,7 @@
     {
       "$id": 243,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 244,
@@ -1248,7 +1248,7 @@
     {
       "$id": 248,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 249,
@@ -1318,12 +1318,12 @@
     {
       "$id": 262,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 263,
       "style": 16,
-      "name": "Aggro up"
+      "name": "Hate up"
     },
     {
       "$id": 264,
@@ -1338,12 +1338,12 @@
     {
       "$id": 266,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 267,
       "style": 16,
-      "name": "Aggro up"
+      "name": "Hate up"
     },
     {
       "$id": 268,
@@ -1353,7 +1353,7 @@
     {
       "$id": 269,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 270,
@@ -1393,12 +1393,12 @@
     {
       "$id": 277,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 278,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 279,
@@ -1458,12 +1458,12 @@
     {
       "$id": 290,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 291,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 292,
@@ -1478,12 +1478,12 @@
     {
       "$id": 294,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     },
     {
       "$id": 295,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 296,
@@ -1493,7 +1493,7 @@
     {
       "$id": 297,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 298,
@@ -1513,7 +1513,7 @@
     {
       "$id": 301,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 302,
@@ -1533,7 +1533,7 @@
     {
       "$id": 305,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 306,
@@ -1553,7 +1553,7 @@
     {
       "$id": 309,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 310,
@@ -1653,7 +1653,7 @@
     {
       "$id": 329,
       "style": 16,
-      "name": "AOE / Aggro down"
+      "name": "AOE / Hate down"
     },
     {
       "$id": 330,
@@ -1868,7 +1868,7 @@
     {
       "$id": 372,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 373,
@@ -1893,7 +1893,7 @@
     {
       "$id": 377,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 378,
@@ -1928,7 +1928,7 @@
     {
       "$id": 384,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 385,
@@ -1938,7 +1938,7 @@
     {
       "$id": 386,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 387,
@@ -2003,7 +2003,7 @@
     {
       "$id": 399,
       "style": 16,
-      "name": "Arts damage x2 / Aggro gain x3"
+      "name": "Arts damage x2 / Hate gain x3"
     },
     {
       "$id": 400,
@@ -2093,7 +2093,7 @@
     {
       "$id": 417,
       "style": 41,
-      "name": "Double the next Art's damage,\nbut aggro is tripled."
+      "name": "Double the next Art's damage,\nbut Hate is tripled."
     },
     {
       "$id": 418,
@@ -2198,12 +2198,12 @@
     {
       "$id": 438,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 439,
       "style": 16,
-      "name": "Aggroed↑/ Smash"
+      "name": "Targeting You: Dmg Up / Smash"
     },
     {
       "$id": 440,
@@ -2223,12 +2223,12 @@
     {
       "$id": 443,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 444,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 445,
@@ -2243,12 +2243,12 @@
     {
       "$id": 447,
       "style": 16,
-      "name": "Aggroed↑"
+      "name": "Targeting You: Dmg Up"
     },
     {
       "$id": 448,
       "style": 16,
-      "name": "Aggro up"
+      "name": "Hate up"
     },
     {
       "$id": 449,
@@ -2263,12 +2263,12 @@
     {
       "$id": 451,
       "style": 16,
-      "name": "AOE / Aggro up"
+      "name": "AOE / Hate up"
     },
     {
       "$id": 452,
       "style": 16,
-      "name": "AOE / Aggroed↑"
+      "name": "AOE / Targeting You: Dmg Up"
     }
   ]
 }

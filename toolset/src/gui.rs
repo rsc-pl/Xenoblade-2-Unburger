@@ -902,7 +902,7 @@ impl App {
         let request = jobs::Request {
             kind: self.kind(),
             scope: self.scope,
-            layout: jobs::Layout::for_game(self.settings.active_game, self.settings.xcx_common_parent(self.switch2)),
+            layout: jobs::Layout::for_profile(self.settings.active_game, self.settings.xcx_common_parent(self.switch2), self.switch2),
             source: PathBuf::from(self.source()),
             destination: PathBuf::from(self.destination()),
             toolset,
@@ -1527,7 +1527,7 @@ impl App {
             nav_button("Batch", self.scope == jobs::Scope::Batch, Message::Scope(jobs::Scope::Batch)),
             nav_button("Single", self.scope == jobs::Scope::Single, Message::Scope(jobs::Scope::Single)),
         ].spacing(7);
-        let xc3 = jobs::Layout::for_game(self.settings.active_game, self.settings.xcx_common_parent(self.switch2)) == jobs::Layout::Xenoblade3;
+        let xc3 = jobs::Layout::for_profile(self.settings.active_game, self.settings.xcx_common_parent(self.switch2), self.switch2).is_xc3();
         let layouts = container(text(if xc3 { "game/ + evt/" } else { "Standard" }).size(13).color(TEXT))
             .padding([10, 16]).style(inset_style);
 

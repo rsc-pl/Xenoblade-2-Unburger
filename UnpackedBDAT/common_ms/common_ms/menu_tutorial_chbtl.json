@@ -328,7 +328,7 @@
     {
       "$id": 64,
       "style": 0,
-      "name": "Aggro System"
+      "name": "Hate System"
     },
     {
       "$id": 65,
@@ -713,12 +713,12 @@
     {
       "$id": 141,
       "style": 160,
-      "name": "If you're fighting as a [System:Color name=tutorial ]party of more than one team[/System:Color],\neven if one of the teams ends up incapacitated,\nyou can continue to fight by helping your allies up."
+      "name": "When fighting as a [System:Color name=tutorial ]party of multiple teams[/System:Color],\nif one team is incapacitated, you can still\ncontinue by reviving the fallen team."
     },
     {
       "$id": 142,
       "style": 160,
-      "name": "[System:Color name=tutorial ]When the Party Gauge has at least one\nsegment[/System:Color], approach an incapacitated\ncharacter and press [System:Color name=tutorial ][ML:icon icon=A ][/System:Color] to [System:Color name=tutorial ]help them up[/System:Color]."
+      "name": "[System:Color name=tutorial ]When the Party Gauge has at least one segment[/System:Color],\napproach an incapacitated character and press [System:Color name=tutorial ][ML:icon icon=A ][/System:Color]\nto [System:Color name=tutorial ]revive that character[/System:Color]."
     },
     {
       "$id": 143,
@@ -798,17 +798,17 @@
     {
       "$id": 158,
       "style": 160,
-      "name": "[System:Color name=tutorial ]Attacking[/System:Color], [System:Color name=tutorial ]healing [/System:Color]your team, and other actions which\n[System:Color name=tutorial ]your foes consider undesirable [/System:Color]will make the characters\nperforming them accrue a value called [System:Color name=tutorial ]aggro[/System:Color]."
+      "name": "[System:Color name=tutorial ]Attacking[/System:Color], [System:Color name=tutorial ]healing[/System:Color] your team, and other actions\n[System:Color name=tutorial ]that work against the enemy[/System:Color] cause you to gain\n[System:Color name=tutorial ]Hate[/System:Color], which is the enemy's resentment toward you."
     },
     {
       "$id": 159,
       "style": 160,
-      "name": "Aggro is accumulated [System:Color name=tutorial ]individually by\neach team[/System:Color], and enemies will [System:Color name=tutorial ]attack\nthe team with the highest aggro[/System:Color]."
+      "name": "Hate builds up [System:Color name=tutorial ]for each team[/System:Color], and enemies\nwill [System:Color name=tutorial ]attack the team with the highest Hate[/System:Color]."
     },
     {
       "$id": 160,
       "style": 160,
-      "name": "Try to manage your aggro so that teams with low HP\nor ones with low defense values [System:Color name=tutorial ]don't get targeted[/System:Color].\n[System:Color name=tutorial ]Reining in attacks [/System:Color]for a time is a useful technique."
+      "name": "Manage Hate so that teams with low HP or defense\n[System:Color name=tutorial ]aren't targeted[/System:Color] by enemies.\nSometimes [System:Color name=tutorial ]holding back on attacks[/System:Color] is a useful tactic."
     },
     {
       "$id": 161,
@@ -998,12 +998,12 @@
     {
       "$id": 198,
       "style": 160,
-      "name": "Minochi's Talent Art can be used [System:Color name=tutorial ]at maximum Bonding[/System:Color]. It\n[System:Color name=tutorial ]doubles the next Art's damage, and triples the aggro[/System:Color].\nUsing it too often can bring too much heat to handle."
+      "name": "Minochi's Talent Art can be used [System:Color name=tutorial ]at maximum Bonding[/System:Color].\nIt [System:Color name=tutorial ]doubles the next Art's damage and triples Hate[/System:Color].\nUsing it repeatedly risks drawing too much Hate."
     },
     {
       "$id": 199,
       "style": 160,
-      "name": "Team Adel [System:Color name=tutorial ]excels on the offense[/System:Color]. Use mighty Arts and\nSpecials in succession to make short work of foes.\nThe defense is lacking, though, so [System:Color name=tutorial ]watch the aggro[/System:Color]."
+      "name": "Team Adel [System:Color name=tutorial ]specializes in offense[/System:Color]. Use mighty\nArts and Specials freely to wipe out enemies.\nIts defense is weak, so [System:Color name=tutorial ]avoid drawing too much Hate[/System:Color]."
     },
     {
       "$id": 200,
@@ -1028,7 +1028,7 @@
     {
       "$id": 204,
       "style": 160,
-      "name": "Team Yuugo [System:Color name=tutorial ]excels at defense[/System:Color], evading and blocking\nenemy attacks with ease. Their role is to [System:Color name=tutorial ]focus\nenemy aggro on themselves and protect their allies[/System:Color]."
+      "name": "Team Yuugo [System:Color name=tutorial ]specializes in defense[/System:Color], evading and\nblocking attacks with ease. Its role is to\n[System:Color name=tutorial ]draw enemy Hate and protect the other teams[/System:Color]."
     },
     {
       "$id": 205,
@@ -1188,7 +1188,7 @@
     {
       "$id": 236,
       "style": 160,
-      "name": "If you do happen to gather too much aggro,\nremember you can use [System:Color name=tutorial ]Minochi[/System:Color]'s [System:Color name=tutorial ]Huracán[/System:Color] Art\nto evade some enemy attacks."
+      "name": "If you draw too much Hate, you can evade\nenemy attacks by using [System:Color name=tutorial ]Minochi[/System:Color]'s [System:Color name=tutorial ]Huracán[/System:Color]."
     },
     {
       "$id": 237,

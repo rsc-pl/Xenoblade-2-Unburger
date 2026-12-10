@@ -1488,7 +1488,7 @@
     {
       "$id": 296,
       "style": 160,
-      "name": "Now we've got ourselves a decent sized party,\nit's worth knowing how to deal with [System:Color name=tutorial ]aggro[/System:Color]."
+      "name": "Now that more allies have joined us,\nlet me explain the [System:Color name=tutorial ]Hate System[/System:Color]."
     },
     {
       "$id": 297,
@@ -1498,22 +1498,22 @@
     {
       "$id": 298,
       "style": 160,
-      "name": "We call this the \"[System:Color name=tutorial ]Aggro Ring[/System:Color]\".\nThe [System:Color name=tutorial ]wedges[/System:Color] on the ring show\n[System:Color name=tutorial ]the direction of the enemy attacking you[/System:Color]."
+      "name": "This is called the \"[System:Color name=tutorial ]Hate Ring[/System:Color]\".\nThe [System:Color name=tutorial ]wedges[/System:Color] displayed on the ring indicate\n[System:Color name=tutorial ]the direction of the enemy attacking you[/System:Color]."
     },
     {
       "$id": 299,
       "style": 160,
-      "name": "Aggro is a measure of an enemy's aggression toward the\nDrivers they're fighting. The more viciously you attack\nan enemy, the more it'll want to attack you back."
+      "name": "Hate is literally the resentment an enemy feels\ntoward a Driver who hits it hard, making it\nwant to strike back."
     },
     {
       "$id": 300,
       "style": 160,
-      "name": "If a Healer-class Driver draws aggro,\nthey're much more likely to be incapacitated.\nRight now, Nia should avoid drawing aggro."
+      "name": "Healer-class Drivers who draw Hate are more\nlikely to be incapacitated. Right now,\nNia should avoid drawing Hate."
     },
     {
       "$id": 301,
       "style": 160,
-      "name": "Drivers that have defense-orientated Classes are better\nequipped to draw aggro and absorb enemy attacks. So,\nright now, it's better for Tora to have the most aggro."
+      "name": "Guard-class Drivers can withstand attacks for a\nwhile even when drawing Hate. Right now,\nit is better for Tora to draw Hate."
     },
     {
       "$id": 302,
@@ -1523,7 +1523,7 @@
     {
       "$id": 303,
       "style": 160,
-      "name": "Guards draw enemy aggro, Healers\nrestore Guards' HP, and Fighters\nreduce the enemy's HP."
+      "name": "Guards draw enemy Hate, Healers\nrestore Guards' HP, and Fighters\nreduce the enemy's HP."
     },
     {
       "$id": 304,
@@ -1628,7 +1628,7 @@
     {
       "$id": 324,
       "style": 160,
-      "name": "Next, let's talk about how to get party\nmembers [System:Color name=tutorial ]back on their feet[/System:Color]. When a Driver's\nHP hits zero, they'll be incapacitated."
+      "name": "Next, how to [System:Color name=tutorial ]revive[/System:Color] your allies.\nWhen Drivers reach 0 HP,\nthey become incapacitated."
     },
     {
       "$id": 325,
@@ -1773,7 +1773,7 @@
     {
       "$id": 353,
       "style": 160,
-      "name": "First, let's take a look at the [System:Color name=tutorial ]Party Gauge[/System:Color]. We may\nhave touched on this before, but it has more uses\nthan just getting your allies back on their feet!"
+      "name": "First, the [System:Color name=tutorial ]Party Gauge[/System:Color].\nAs I explained before, it has an important role\nbesides reviving incapacitated allies."
     },
     {
       "$id": 354,
@@ -2083,7 +2083,7 @@
     {
       "$id": 415,
       "style": 160,
-      "name": "Well, now you know about aggro, and Driver\nClass. That's two things to keep in mind\nwhile you're giving Morph what-for!"
+      "name": "That is the Hate System.\nUnderstand Driver Classes and use them\nwell to defeat Morph."
     },
     {
       "$id": 416,
@@ -2818,17 +2818,17 @@
     {
       "$id": 562,
       "style": 160,
-      "name": "[System:Color name=tutorial ]Attacking[/System:Color], [System:Color name=tutorial ]healing [/System:Color]your team, and other actions which\n[System:Color name=tutorial ]your foes consider undesirable [/System:Color]will make the characters\nperforming them accrue a value called [System:Color name=tutorial ]aggro[/System:Color]."
+      "name": "[System:Color name=tutorial ]Attacking[/System:Color], [System:Color name=tutorial ]healing[/System:Color] your team, and other actions\n[System:Color name=tutorial ]that work against the enemy[/System:Color] cause you to gain\n[System:Color name=tutorial ]Hate[/System:Color], which is the enemy's resentment toward you."
     },
     {
       "$id": 563,
       "style": 160,
-      "name": "Aggro is accumulated [System:Color name=tutorial ]individually by\neach team[/System:Color], and enemies will [System:Color name=tutorial ]attack\nthe team with the highest aggro[/System:Color]."
+      "name": "Hate builds up [System:Color name=tutorial ]for each team[/System:Color], and enemies\nwill [System:Color name=tutorial ]attack the team with the highest Hate[/System:Color]."
     },
     {
       "$id": 564,
       "style": 160,
-      "name": "Try to manage your aggro so that teams with low HP\nor ones with low defense values [System:Color name=tutorial ]don't get targeted[/System:Color].\n[System:Color name=tutorial ]Reining in attacks [/System:Color]for a time is a useful technique."
+      "name": "Manage Hate so that teams with low HP or defense\n[System:Color name=tutorial ]aren't targeted[/System:Color] by enemies.\nSometimes [System:Color name=tutorial ]holding back on attacks[/System:Color] is a useful tactic."
     },
     {
       "$id": 565,
@@ -3198,12 +3198,12 @@
     {
       "$id": 638,
       "style": 160,
-      "name": "Minochi's Talent Art can be used [System:Color name=tutorial ]at maximum Bonding[/System:Color]. It\n[System:Color name=tutorial ]doubles the next Art's damage, and triples the aggro[/System:Color].\nUsing it too often can bring too much heat to handle."
+      "name": "Minochi's Talent Art can be used [System:Color name=tutorial ]at maximum Bonding[/System:Color].\nIt [System:Color name=tutorial ]doubles the next Art's damage and triples Hate[/System:Color].\nUsing it repeatedly risks drawing too much Hate."
     },
     {
       "$id": 639,
       "style": 160,
-      "name": "Team Adel [System:Color name=tutorial ]excels on the offense[/System:Color]. Use mighty Arts and\nSpecials in succession to make short work of foes.\nThe defense is lacking, though, so [System:Color name=tutorial ]watch the aggro[/System:Color]."
+      "name": "Team Adel [System:Color name=tutorial ]specializes in offense[/System:Color]. Use mighty\nArts and Specials freely to wipe out enemies.\nIts defense is weak, so [System:Color name=tutorial ]avoid drawing too much Hate[/System:Color]."
     },
     {
       "$id": 640,
@@ -3228,7 +3228,7 @@
     {
       "$id": 644,
       "style": 160,
-      "name": "Team Yuugo [System:Color name=tutorial ]excels at defense[/System:Color], evading and blocking\nenemy attacks with ease. Their role is to [System:Color name=tutorial ]focus\nenemy aggro on themselves and protect their allies[/System:Color]."
+      "name": "Team Yuugo [System:Color name=tutorial ]specializes in defense[/System:Color], evading and\nblocking attacks with ease. Its role is to\n[System:Color name=tutorial ]draw enemy Hate and protect the other teams[/System:Color]."
     },
     {
       "$id": 645,

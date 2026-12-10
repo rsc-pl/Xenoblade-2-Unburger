@@ -15,7 +15,7 @@ pub enum Kind { Pack, Extract }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope { Batch, Single }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Layout { Standard, Xenoblade3, XenobladeXCommonParent }
+pub enum Layout { Standard, Xenoblade3, Xenoblade3Switch2, XenobladeXCommonParent }
 
 impl Layout {
     pub fn for_game(game: config::Game, xcx_common_parent: bool) -> Self {
@@ -24,6 +24,18 @@ impl Layout {
             config::Game::XenobladeX if xcx_common_parent => Self::XenobladeXCommonParent,
             config::Game::Xenoblade1 | config::Game::Xenoblade2 | config::Game::XenobladeX => Self::Standard,
         }
+    }
+
+    pub fn for_profile(game: config::Game, xcx_common_parent: bool, switch2: bool) -> Self {
+        if game == config::Game::Xenoblade3 && switch2 {
+            Self::Xenoblade3Switch2
+        } else {
+            Self::for_game(game, xcx_common_parent)
+        }
+    }
+
+    pub fn is_xc3(self) -> bool {
+        matches!(self, Self::Xenoblade3 | Self::Xenoblade3Switch2)
     }
 }
 
@@ -40,6 +52,16 @@ fn game_profiles_choose_the_expected_layout() {
         let enabled = if game == config::Game::XenobladeX { Layout::XenobladeXCommonParent } else { expected };
         assert_eq!(Layout::for_game(game, true), enabled);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn xc3_platforms_use_independent_layouts() {
+    assert_eq!(Layout::for_profile(config::Game::Xenoblade3, false, false), Layout::Xenoblade3);
+    assert_eq!(Layout::for_profile(config::Game::Xenoblade3, false, true), Layout::Xenoblade3Switch2);
+    assert!(Layout::for_profile(config::Game::Xenoblade3, false, true).is_xc3());
+    assert_eq!(Layout::for_profile(config::Game::Xenoblade2, false, true), Layout::Standard);
+    assert_eq!(Layout::for_profile(config::Game::XenobladeX, true, true), Layout::XenobladeXCommonParent);
 }
 
 #[derive(Clone, Debug)]
@@ -103,7 +125,7 @@ pub fn plan(req: &Request) -> Result<Plan, String> {
         }
         (Kind::Pack, Scope::Batch) => {
             if !req.source.is_dir() { return Err("Batch packing needs a source directory".into()); }
-            let xc3 = req.layout == Layout::Xenoblade3;
+            let xc3 = req.layout.is_xc3();
             if xc3 {
                 for group in ["game", "evt"] {
                     let group_dir = req.source.join(group);
@@ -112,8 +134,11 @@ pub fn plan(req: &Request) -> Result<Plan, String> {
                         let stem = stem_of(&folder)?;
                         let name = format!("{stem}.bdat");
                         let dest = if group == "evt" {
-                            match evt_destination(&name) {
+                            match evt_destination_for(req.layout, &name) {
                                 Some(mapped) => req.destination.join(group).join(mapped).join(&name),
+                                None if req.layout == Layout::Xenoblade3Switch2 => {
+                                    return Err(format!("Unmapped XC3 Switch 2 evt file: {name}. Check the source archive layout before packing. No files were written."));
+                                }
                                 None => {
                                     notes.push(format!("Unmatched XC3 evt name: {name} (stays in evt root)"));
                                     req.destination.join(group).join(&name)
@@ -136,7 +161,7 @@ pub fn plan(req: &Request) -> Result<Plan, String> {
         }
         (Kind::Extract, Scope::Batch) => {
             if !req.source.is_dir() { return Err("Batch extraction needs a BDAT directory".into()); }
-            let xc3 = req.layout == Layout::Xenoblade3;
+            let xc3 = req.layout.is_xc3();
             if xc3 {
                 // Deliberately flatten working folders for each group, unlike game runtime paths.
                 for group in ["game", "evt"] {
@@ -227,8 +252,18 @@ fn is_bdat(path: &Path) -> bool {
     path.extension().is_some_and(|e| e.to_string_lossy().eq_ignore_ascii_case("bdat"))
 }
 
-/// Exact effective behavior of Python's `reorganize_evt_folder`.
-/// The duplicate exception `msg_ev10010100.bdat` resolves to ev01 in Python.
+// Switch 2 has different evt placements for the specified event and msg_kv group.
+// Other names retain the flat-working-directory routing used on Switch 1.
+fn evt_destination_for(layout: Layout, filename: &str) -> Option<&'static str> {
+    if layout == Layout::Xenoblade3Switch2 {
+        if filename == "msg_ev10010100.bdat" { return Some("ev30"); }
+        if filename.starts_with("msg_kv") { return Some("ev40"); }
+    }
+    evt_destination(filename)
+}
+
+/// Filename routing for Xenoblade 3 Switch 1.
+/// The duplicate exception `msg_ev10010100.bdat` resolves to ev01 in the source script.
 pub fn evt_destination(filename: &str) -> Option<&'static str> {
     let exception = match filename {
         "msg_ev10030100.bdat" => Some("ev30"),
@@ -618,6 +653,62 @@ mod tests {
         assert_eq!(evt_destination("msg_fev_test.bdat"), Some("fev"));
         assert_eq!(evt_destination("msg_nq_foo.bdat"), Some("nq"));
     }
+    #[test]
+    fn xc3_switch2_paths_use_archive_layout_without_changing_switch1() {
+        assert_eq!(evt_destination_for(Layout::Xenoblade3, "msg_ev10010100.bdat"), Some("ev01"));
+        assert_eq!(evt_destination_for(Layout::Xenoblade3Switch2, "msg_ev10010100.bdat"), Some("ev30"));
+        assert_eq!(evt_destination_for(Layout::Xenoblade3Switch2, "msg_ev10030100.bdat"), Some("ev30"));
+        for number in 1..=20 {
+            let name = format!("msg_kv{number:06}.bdat");
+            assert_eq!(evt_destination_for(Layout::Xenoblade3Switch2, &name), Some("ev40"));
+            assert_eq!(evt_destination_for(Layout::Xenoblade3, &name), None);
+        }
+        for (name, folder) in [
+            ("msg_ask110001.bdat", "ask"), ("msg_cq001101f.bdat", "cq"),
+            ("msg_mv021801.bdat", "cq"), ("msg_mv062602.bdat", "cq"),
+            ("msg_ev01005100.bdat", "ev01"), ("msg_mv01100110.bdat", "ev01"),
+            ("msg_mv01290110.bdat", "ev01"), ("msg_mv01310140.bdat", "ev01"),
+            ("msg_ev10020100.bdat", "ev03"), ("msg_ev10020200.bdat", "ev03"),
+            ("msg_mv03285130.bdat", "ev03"), ("msg_mv04220110.bdat", "ev04"),
+            ("msg_ev10020300.bdat", "ev05"), ("msg_ev_featuredsong.bdat", "ev05"),
+            ("msg_ev10020400.bdat", "ev06"), ("msg_ev_endthemesong.bdat", "ev07"),
+            ("msg_ev11010100.bdat", "ev11"), ("msg_ev40000001.bdat", "ev40"),
+            ("msg_fev01095005.bdat", "fev"), ("msg_nq500101.bdat", "nq"),
+            ("msg_sq001400.bdat", "sq"), ("msg_tlk836004.bdat", "tlk"),
+            ("msg_tq012800f.bdat", "tq"),
+        ] {
+            assert_eq!(evt_destination_for(Layout::Xenoblade3Switch2, name), Some(folder), "{name}");
+        }
+    }
+
+    #[test]
+    fn xc3_switch2_flat_pack_maps_evt_and_game_and_rejects_unknown() {
+        let tmp = tempfile::tempdir().unwrap();
+        let source = tmp.path().join("input");
+        let destination = tmp.path().join("output");
+        for relative in [
+            "evt/msg_ev10010100", "evt/msg_kv000001", "evt/msg_tq012800f", "game/zzz",
+        ] {
+            fs::create_dir_all(source.join(relative)).unwrap();
+        }
+        let req = Request {
+            kind: Kind::Pack, scope: Scope::Batch, layout: Layout::Xenoblade3Switch2,
+            source: source.clone(), destination: destination.clone(), toolset: std::env::current_exe().unwrap(),
+        };
+        let planned = plan(&req).unwrap();
+        let outputs = planned.items.iter().map(|item| item.destination.clone()).collect::<Vec<_>>();
+        assert_eq!(outputs, vec![
+            destination.join("evt/ev30/msg_ev10010100.bdat"),
+            destination.join("evt/ev40/msg_kv000001.bdat"),
+            destination.join("evt/tq/msg_tq012800f.bdat"),
+            destination.join("game/zzz.bdat"),
+        ]);
+        fs::create_dir_all(source.join("evt/msg_unknown123")).unwrap();
+        let err = plan(&req).unwrap_err();
+        assert!(err.contains("Unmapped XC3 Switch 2 evt file"), "{err}");
+        assert!(!destination.exists());
+    }
+
     #[test]
     fn log_redactor_omits_known_private_paths() {
         let req = Request {

@@ -248,6 +248,21 @@ The following examples are actual scene titles from the game. Some official titl
 
 A [full script comparison for the Switch version](https://unburger.dev/comparisons/xenoblade-2/) is available on the UNBURGER website. The Switch 2-specific content is not yet included in that comparison.
 
+## Extensive Translation Documentation
+What began as an effort to document restored names and terminology has grown into a comprehensive examination of the game's writing, characters, world, cultural influences and the differences between the Japanese script and its Western localization.
+
+The documentation covers the main story, Iira - The Golden Country, Blade Quests, Bonding Talks, field dialogue and selected side quests. It includes detailed character profiles, analyses of relationships and forms of address, individual speech patterns, Japanese humor and wordplay, as well as the origins and meanings of character names, locations, organizations, weapons and attack names. Separate articles explore the game's religious and philosophical themes, its extensive use of Christian, Jewish and Buddhist symbolism, the nature of Blades, the significance of memory and identity, and the connections to earlier Xenoblade and Xenosaga games.
+
+Throughout the documentation, the original Japanese text, official English localization and UNBURGER translation are presented side by side, accompanied by explanations of linguistic nuances, cultural references, changes in characterization, omitted information and differences in meaning. Rather than presenting a simple catalogue of translation changes, the articles examine the surrounding dialogue and narrative context, often connecting details from different parts of the game that might otherwise go unnoticed.
+
+The research and preparation of this documentation also served as an extensive additional review of the translation itself. It helped identify and correct overlooked inconsistencies, missing nuances, terminology issues and other errors, further improving the patch.
+
+It is intended both for players interested in understanding the reasons behind the translation choices and for anyone who wants to explore the original writing of Xenoblade 2 in greater depth. Even those already familiar with the Japanese version may find interesting connections, linguistic details and cultural references that are easy to overlook during a normal playthrough.
+
+[Read the full translation documentation](https://github.com/rsc-pl/Xenoblade-2-Unburger/blob/master/docs/ALST_AND_ITS_NATIONS.md)
+
+Please note that the documentation contains extensive spoilers for both the main game and Iira - The Golden Country.
+
 ## Companion Xenoblade Wiki Userscript
 
 An optional Tampermonkey / Violentmonkey userscript is available as a separate download. It replaces localized character names, location names, terminology and other text across supported Xenoblade wikis so they match the patch. This makes those wikis easier to use while playing without having to look up which name corresponds to the one used in the Japanese game.

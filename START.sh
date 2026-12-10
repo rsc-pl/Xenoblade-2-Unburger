@@ -65,18 +65,37 @@ fi
 printf '%s\n' "$CURRENT" > "$STAMP.tmp"
 mv -f -- "$STAMP.tmp" "$STAMP"
 
+# GNU dlltool delegates to an assembler that can split temporary output paths on
+# whitespace. Keep Windows intermediate artifacts in a per-project, space-free
+# cache; the application sources and distributable executables remain in toolset/.
+windows_cache_dir() {
+  local base="${BDAT_WINDOWS_BUILD_CACHE:-${XDG_CACHE_HOME:-}}"
+  if [[ -z "$base" || "$base" != /* || "$base" =~ [[:space:]] ]]; then
+    base="${HOME:-}/.cache"
+  fi
+  if [[ "$base" != /* || "$base" =~ [[:space:]] ]]; then
+    printf 'ERROR: Set BDAT_WINDOWS_BUILD_CACHE to an absolute path without whitespace for MinGW cross-builds.\n' >&2
+    return 1
+  fi
+  local project_key
+  project_key="$(printf '%s' "$PROJECT" | sha256sum | cut -c1-16)"
+  printf '%s/unburger-bdat-studio/windows-cross/%s\n' "${base%/}" "$project_key"
+}
+
 WINDOWS_OK=0
 if [[ "$WINDOWS_AVAILABLE" == 1 ]]; then
-  WINDOWS_BINARY="$TARGET/$WINDOWS_TARGET/release/xenoblade-bdat-studio.exe"
+  WINDOWS_BUILD_DIR="$(windows_cache_dir)"
+  mkdir -p -- "$WINDOWS_BUILD_DIR"
+  WINDOWS_BINARY="$WINDOWS_BUILD_DIR/$WINDOWS_TARGET/release/xenoblade-bdat-studio.exe"
   WINDOWS_STAMP="$TARGET/.bdat-studio-windows-sources.sha256"
   WINDOWS_PREVIOUS=""
   if [[ -f "$WINDOWS_STAMP" ]]; then IFS= read -r WINDOWS_PREVIOUS < "$WINDOWS_STAMP" || :; fi
   if [[ -f "$WINDOWS_BINARY" && "$CURRENT" != "$WINDOWS_PREVIOUS" ]]; then
-    cargo clean --release --target "$WINDOWS_TARGET" --package xenoblade-bdat-studio --manifest-path "$MANIFEST" --target-dir "$TARGET"
+    cargo clean --release --target "$WINDOWS_TARGET" --package xenoblade-bdat-studio --manifest-path "$MANIFEST" --target-dir "$WINDOWS_BUILD_DIR"
   fi
-  printf 'Checking Windows GNU build…\n'
+  printf 'Checking Windows GNU build (space-free intermediate directory)…\n'
   export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
-  if cargo build --release --target "$WINDOWS_TARGET" --manifest-path "$MANIFEST" --target-dir "$TARGET" && [[ -s "$WINDOWS_BINARY" ]]; then
+  if cargo build --release --target "$WINDOWS_TARGET" --manifest-path "$MANIFEST" --target-dir "$WINDOWS_BUILD_DIR" && [[ -s "$WINDOWS_BINARY" ]]; then
     WINDOWS_OK=1
     printf '%s\n' "$CURRENT" > "$WINDOWS_STAMP.tmp"
     mv -f -- "$WINDOWS_STAMP.tmp" "$WINDOWS_STAMP"
